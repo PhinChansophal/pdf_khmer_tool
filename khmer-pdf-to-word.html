@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>បម្លែង PDF ខ្មែរ ទៅ Word</title>
+<meta name="claude:search" content="A tool that converts Khmer PDF files into Word documents. Pages are read from their images so subscripts and line breaks can be checked beside the original, or kept as exact page pictures. Khmer PDF to DOCX converter, OCR.">
+<link href="https://fonts.googleapis.com/css2?family=Siemreap&family=Moul&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f6;--paper:#fff;--ink:#17233d;--mute:#586580;--line:#cbd2df;--accent:#8c1d40;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111827;--paper:#1b2436;--ink:#e8ecf5;--mute:#a3adc2;--line:#37435c;--accent:#e58aa4;--on:#1b0a10}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--paper:#1b2436;--ink:#e8ecf5;--mute:#a3adc2;--line:#37435c;--accent:#e58aa4;--on:#1b0a10}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/2 Siemreap,"Khmer OS Siemreap",sans-serif}
+main{max-width:1000px;margin:auto;padding:20px}
+h1{font:400 1.5rem/2 Moul,Siemreap,serif;color:var(--accent);margin:0}
+p{margin:4px 0 14px;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px}
+button,select,input{font:inherit;color:var(--ink)}
+button,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:4px 14px}
+button.go{background:var(--accent);color:var(--on);border-color:var(--accent)}
+button:disabled{opacity:.45}
+.page{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.page img{width:100%;border:1px solid var(--line);background:#fff}
+textarea{width:100%;box-sizing:border-box;min-height:300px;height:100%;background:var(--paper);color:var(--ink);border:1px solid var(--line);font:14px/2.1 Siemreap,sans-serif;padding:10px;white-space:pre;overflow:auto}
+@media(max-width:700px){.page{grid-template-columns:1fr}}
+#w2p{margin-top:32px;border-top:1px solid var(--line);padding-top:12px}
+#wview{overflow-x:auto;color:#000}
+#wview .docx-wrapper{padding:8px}
+button,select{min-height:44px}
+button,select,input[type=file]{cursor:pointer}
+input[type=file]{max-width:100%;min-width:0}
+label{display:flex;align-items:center;gap:8px;min-height:44px}
+input[type=checkbox]{width:22px;height:22px}
+.jump{display:inline-block;color:var(--accent);padding:6px 0}
+@media(max-width:700px){
+  main{padding:12px}
+  h1{font-size:1.2rem}
+  .bar{flex-direction:column;align-items:stretch;padding:12px}
+  .bar button,.bar select,.bar input[type=file]{width:100%;box-sizing:border-box}
+  textarea{font-size:16px;height:320px}
+}
+@media print{
+  body.word .docx-wrapper{zoom:1!important}
+  @page{margin:0}
+  :root,body{background:#fff!important;padding:0}
+  body.word main{max-width:none;padding:0}
+  body.word main>:not(#w2p),body.word #w2p>:not(#wview){display:none!important}
+  body.word #w2p{margin:0;border:0;padding:0}
+  body.word #wview{overflow:visible}
+  body.word .docx-wrapper{background:none!important;padding:0!important;display:block!important}
+  body.word section.docx{box-shadow:none!important;margin:0!important;break-after:page}
+  body.word section.docx:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<main>
+<a class="jump" href="#w2p">ទៅកាន់ Word ទៅ PDF</a>
+<h1>បម្លែង PDF ខ្មែរ ទៅ Word</h1>
+<p>ជ្រើសឯកសារ រួចជ្រើសរបៀបបម្លែង។ សូមផ្ទៀងផ្ទាត់អក្សរជាមួយទំព័រដើមមុនទាញយក។</p>
+<div class="bar">
+  <input type="file" id="file" accept="application/pdf">
+  <select id="mode">
+    <option value="text">អក្សរកែបាន (Claude អានទំព័រ)</option>
+    <option value="image">ដូចដើមទាំងស្រុង (ជារូបភាព កែអក្សរមិនបាន)</option>
+  </select>
+  <select id="font"><option>Khmer OS Siemreap</option><option>Khmer OS Battambang</option><option>Khmer OS Content</option><option>Khmer UI</option></select>
+  <select id="speed"><option value="default">លឿន</option><option value="complex">ល្អិតល្អន់ (យឺតជាង)</option></select>
+  <label><input type="checkbox" id="std" checked> ក្រដាស A4 គែម 2cm</label>
+  <button class="go" id="run">បម្លែង</button>
+  <button id="stop" disabled>បញ្ឈប់</button>
+  <button id="save" disabled>ទាញយក Word</button>
+</div>
+<p id="status" role="status"></p>
+<div id="pages"></div>
+<section id="w2p">
+  <h1>Word ទៅ PDF</h1>
+  <p>ជ្រើសឯកសារ .docx ពិនិត្យទម្រង់ខាងក្រោម រួចចុច «ទាញយក PDF»។</p>
+  <div class="bar"><input type="file" id="wfile" accept=".docx"><button class="go" id="wsave" disabled>ទាញយក PDF</button><button id="wclear">សម្អាត</button></div>
+  <p id="wstatus" role="status"></p>
+  <div id="wview"></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const cap=n=>window.claude?window.claude.use(n):Promise.resolve(null);
+const sampleP=cap('sample'),dlP=cap('downloads');
+let results=[],abort=null,doneMode='text',name='document';
+const say=t=>$('status').textContent=t;
+const PROMPT=`Transcribe this page of a Khmer/English document exactly.
+Rules: one output line per printed line, in the same order; keep one empty line for each visible vertical gap. Keep every Khmer subscript (coeng), vowel and sign in correct Unicode order. Do not correct spelling, translate, summarise or add anything. Write [?] where text is unreadable.
+Reproduce the layout with these marks:
+- Start each text line with a tag such as {s11} or {C,B,s16}: C centred, R right-aligned, B bold, sN estimated font size in points, M for headings printed in the decorative Muol style, iN left indent as percent of the text width.
+- Columns on the same printed line (label and value, table rows): separate them with | and add one tN tag per later column, giving where it starts as percent of the text width, e.g. {s11,t42}label|: value. Use the same N on all rows of a block. Never draw tables.
+- Date and signature lines near the right edge use {R}.
+- A logo, photo, stamp or signature: its own line {IMG x y w h}, in percent of the page width and height, at its place in the reading order.
+Output only the transcription.`;
+
+$('run').onclick=async()=>{
+  const f=$('file').files[0];
+  if(!f)return say('សូមជ្រើសឯកសារ PDF ជាមុន។');
+  const mode=$('mode').value;
+  $('run').disabled=true;$('save').disabled=true;$('stop').disabled=false;
+  $('pages').textContent='';results=[];doneMode=mode;name=f.name.replace(/\.pdf$/i,'');
+  abort=new AbortController();const signal=abort.signal;
+  try{
+    say('កំពុងបើកឯកសារ…');
+    const sample=mode==='text'?await sampleP:null;
+    if(mode==='text'&&!sample){say('របៀបអក្សរកែបាន មិនអាចប្រើនៅទីនេះទេ។ សូមបើកក្នុង claude.ai ឬជ្រើសរបៀបរូបភាព។');return}
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
+    for(let i=1;i<=pdf.numPages;i++){
+      if(signal.aborted)break;
+      say(`កំពុងរៀបចំទំព័រ ${i} / ${pdf.numPages}…`);
+      const page=await pdf.getPage(i),base=page.getViewport({scale:1});
+      const vp=page.getViewport({scale:1600/Math.max(base.width,base.height)});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+      const row=document.createElement('div');row.className='page';
+      const img=new Image();img.src=URL.createObjectURL(blob);img.alt='ទំព័រ '+i;
+      row.append(img);$('pages').append(row);
+      const r={blob,w:base.width,h:base.height,area:null};
+      if(mode==='text'){
+        r.area=document.createElement('textarea');r.area.value='កំពុងរង់ចាំ…';row.append(r.area);
+      }
+      results.push(r);
+    }
+    let next=0,done=0,failed=0,stopErr=null;
+    const tier=$('speed').value;
+    const worker=async()=>{
+      while(next<results.length&&!signal.aborted&&!stopErr){
+        const r=results[next++],a=r.area;
+        try{
+          const res=await sample(PROMPT,{images:[r.blob],modelTier:tier,signal,cache:false,onText:({text})=>a.value=text});
+          a.value=res.text+(res.truncated?'\n[?] ទំព័រនេះមិនទាន់ចប់ សូមពិនិត្យ':'');
+        }catch(e){
+          failed++;a.value=(e.text||'')+'\n[?] ទំព័រនេះអានមិនបានពេញ';
+          if(e.code==='rate_limited'||e.code==='not_granted')stopErr=e;
+        }
+        say(`បានអាន ${++done} / ${results.length} ទំព័រ…`);
+      }
+    };
+    if(mode==='text'){
+      say(`កំពុងអាន ${results.length} ទំព័រ…`);
+      await Promise.all([worker(),worker(),worker()]);
+      results.slice(next).forEach(r=>r.area.value='[?] ទំព័រនេះមិនទាន់បានអាន');
+      if(stopErr)throw stopErr;
+    }
+    say(signal.aborted?'បានបញ្ឈប់។':failed?`មាន ${failed} ទំព័រអានមិនបានពេញ សូមស្វែងរក [?]។`:'រួចរាល់។ សូមផ្ទៀងផ្ទាត់ រួចចុច «ទាញយក Word»។');
+  }catch(e){
+    say('មិនបានសម្រេចត្រង់នេះ៖ '+(e.code==='rate_limited'?'ប្រើញឹកពេក ឬដល់កម្រិតកំណត់ សូមរង់ចាំបន្តិច។':e.message||e.code));
+  }finally{
+    $('run').disabled=false;$('stop').disabled=true;$('save').disabled=!results.length;
+  }
+};
+$('stop').onclick=()=>abort&&abort.abort();
+
+const wclear=()=>{$('wsave').disabled=true;$('wview').textContent='';$('wstatus').textContent='';document.body.classList.remove('word')};
+const blankRow=(ctx,y,w)=>{const d=ctx.getImageData(0,y,w,1).data;for(let i=0;i<d.length;i+=4)if(d[i]<235||d[i+1]<235||d[i+2]<235)return false;return true};
+function fit(){
+  const wr=$('wview').querySelector('.docx-wrapper'),s=wr&&wr.querySelector('section.docx');
+  if(!s)return;
+  wr.style.zoom=1;
+  wr.style.zoom=Math.min(1,$('wview').clientWidth/(s.offsetWidth+16));
+}
+addEventListener('resize',fit);
+$('wsave').onclick=async()=>{
+  const dl=await dlP,st=t=>$('wstatus').textContent=t;
+  if(!dl)return st('មិនអាចទាញយកនៅទីនេះទេ។ សូមបើកក្នុង claude.ai។');
+  $('wsave').disabled=true;
+  const wr=$('wview').querySelector('.docx-wrapper');if(wr)wr.style.zoom=1;
+  try{
+    let pdf=null;
+    const secs=[...$('wview').querySelectorAll('section.docx')];
+    for(const [n,s] of secs.entries()){
+      st(`កំពុងបង្កើត PDF ${n+1} / ${secs.length}…`);
+      const w=s.offsetWidth,h=parseFloat(getComputedStyle(s).minHeight)||w*1.414;
+      const c=await htmlToImage.toCanvas(s,{pixelRatio:2,backgroundColor:'#fff',skipFonts:true,style:{margin:'0',boxShadow:'none'}});
+      const ctx=c.getContext('2d'),full=Math.round(c.width*h/w),pt=[w*.75,h*.75];
+      let y=0;
+      while(y<c.height-4){
+        let cut=Math.min(y+full,c.height);
+        if(cut<c.height)for(let t=cut;t>cut-full*.12;t--)if(blankRow(ctx,t,c.width)){cut=t;break}
+        const part=document.createElement('canvas');part.width=c.width;part.height=full;
+        const p=part.getContext('2d');p.fillStyle='#fff';p.fillRect(0,0,c.width,full);
+        p.drawImage(c,0,y,c.width,cut-y,0,0,c.width,cut-y);
+        let empty=y>0;
+        for(let t=0;empty&&t<cut-y;t+=3)empty=blankRow(p,t,c.width);
+        if(!empty){
+          const o=pt[0]>pt[1]?'l':'p';
+          if(pdf)pdf.addPage(pt,o);else pdf=new jspdf.jsPDF({unit:'pt',format:pt,orientation:o,compress:true});
+          pdf.addImage(part.toDataURL('image/jpeg',.92),'JPEG',0,0,pt[0],pt[1]);
+        }
+        y=cut;
+      }
+    }
+    await dl.save({filename:$('wfile').files[0].name.replace(/\.docx$/i,'')+'.pdf',data:pdf.output('blob')});
+    st('បានរក្សាទុក PDF។');
+  }catch(e){st('បង្កើត PDF មិនបាន៖ '+(e.message||e.code||e.type))}
+  finally{$('wsave').disabled=false;fit()}
+};
+$('wclear').onclick=()=>{wclear();$('wfile').value=''};
+$('wfile').onchange=async()=>{
+  const f=$('wfile').files[0];wclear();if(!f)return;
+  $('wstatus').textContent='កំពុងបើកឯកសារ…';
+  try{
+    await window.docx.renderAsync(f,$('wview'),null,{inWrapper:true,breakPages:true,renderAltChunks:false,useBase64URL:true});
+    $('wview').querySelectorAll('a[href]').forEach(a=>{if(!/^(https:|#)/i.test(a.getAttribute('href')))a.removeAttribute('href')});
+    document.body.classList.add('word');
+    fit();
+    $('wsave').disabled=false;
+    $('wstatus').textContent='រួចរាល់។ សូមពិនិត្យ រួចចុច «ទាញយក PDF»។';
+  }catch(e){$('wstatus').textContent='បើកឯកសារមិនបាន សូមប្រាកដថាជា .docx៖ '+e.message}
+};
+
+const esc=s=>s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function para(line,font,tw){
+  line=line.replace(/^~?\|/,'').replace(/\|\s*$/,'');
+  const f=[];
+  line=line.replace(/\{\s*((?:[CRBM]|[sit]\d+(?:\.\d+)?)(?:\s*,\s*(?:[CRBM]|[sit]\d+(?:\.\d+)?))*)\s*\}/g,(_,tags)=>{f.push(...tags.split(',').map(s=>s.trim()));return ''}).replace(/^~?\|/,'').replace(/\|\s*$/,'');
+  const num=k=>{const v=f.find(s=>s[0]===k);return v?parseFloat(v.slice(1))||0:0};
+  if(f.includes('M'))font='Khmer OS Muol Light';
+  const sz=Math.round((num('s')||11)*2),b=f.includes('B')&&!f.includes('M')?'<w:b/><w:bCs/>':'';
+  const ind=num('i')?`<w:ind w:left="${Math.round(tw*Math.min(num('i'),80)/100)}"/>`:'';
+  const al=ind+(f.includes('C')?'<w:jc w:val="center"/>':f.includes('R')?'<w:jc w:val="right"/>':'');
+  const stops=f.filter(s=>/^t\d/.test(s)).map(s=>`<w:tab w:val="left" w:pos="${Math.round(tw*Math.min(parseFloat(s.slice(1)),95)/100)}"/>`).join('');
+  const tabs=stops?`<w:tabs>${stops}</w:tabs>`:'';
+  const rp=`<w:rPr><w:noProof/><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}"/>${b}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:lang w:bidi="km-KH"/></w:rPr>`;
+  const runs=line.split(/\t|\|/).map(t=>`<w:t xml:space="preserve">${esc(t)}</w:t>`).join('<w:tab/>');
+  return `<w:p><w:pPr>${tabs}<w:spacing w:after="0"/>${al}</w:pPr><w:r>${rp}${runs}</w:r></w:p>`;
+}
+function table(rows,border,font,tw){
+  const cells=rows.map(l=>l.replace(/^~?\|/,'').replace(/\|\s*$/,'').split('|'));
+  const n=Math.max(...cells.map(c=>c.length));
+  const len=[...Array(n)].map((_,i)=>Math.max(6,...cells.map(c=>(c[i]||'').replace(/^\{[^}]*\}/,'').length)));
+  const sum=len.reduce((a,b)=>a+b),w=len.map(l=>Math.round(tw*l/sum));
+  const v=border?'single':'nil';
+  const bd=['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="${v}" w:sz="4"/>`).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="${tw}" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${w.map(x=>`<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>${cells.map(c=>`<w:tr>${w.map((x,i)=>`<w:tc><w:tcPr><w:tcW w:w="${x}" w:type="dxa"/></w:tcPr>${para(c[i]||'',font,x)}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`;
+}
+async function layout(r,font,tw,media){
+  const lines=r.area.value.split('\n');let out='';
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i].trimEnd(),g=l.match(/^\{IMG\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\}/);
+    if(g){
+      const [x,y,w,h]=g.slice(1).map(v=>Math.min(100,+v)/100);
+      const bm=await createImageBitmap(r.blob),c=document.createElement('canvas');
+      c.width=Math.max(1,bm.width*w);c.height=Math.max(1,bm.height*h);
+      c.getContext('2d').drawImage(bm,bm.width*x,bm.height*y,c.width,c.height,0,0,c.width,c.height);
+      media.push(await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92)));
+      out+=picture(media.length,Math.max(1,r.w*w),Math.max(1,r.h*h));
+    }else out+=para(l,font,tw);
+  }
+  return out;
+}
+function picture(i,wpt,hpt){
+  const cx=Math.round(wpt*12700),cy=Math.round(hpt*12700);
+  return `<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${i}" name="p${i}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${i}" name="p${i}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="img${i}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"/></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+}
+$('save').onclick=async()=>{
+  const dl=await dlP;
+  if(!dl)return say('មិនអាចទាញយកនៅទីនេះទេ។ សូមបើកក្នុង claude.ai។');
+  try{
+    const zip=new JSZip(),font=$('font').value,img=doneMode==='image';
+    const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const std=!img&&$('std').checked,margin=img?200:std?1134:720,media=[];
+    let pw=Math.round(results[0].w*20),ph=Math.round(results[0].h*20);
+    if(std){const wide=pw>ph;pw=wide?16838:11906;ph=wide?11906:16838}
+    let body='';
+    for(const [n,r] of results.entries()){
+      if(n)body+='<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>';
+      if(img){
+        const k=Math.min((r.w-20)/r.w,(r.h-30)/r.h);
+        media.push(r.blob);body+=picture(media.length,r.w*k,r.h*k);
+      }else body+=await layout(r,font,pw-2*margin,media);
+    }
+    zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    zip.file('_rels/.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`);
+    zip.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body}<w:sectPr><w:pgSz w:w="${pw}" w:h="${ph}"/><w:pgMar w:top="${margin}" w:bottom="${margin}" w:left="${margin}" w:right="${margin}"/></w:sectPr></w:body></w:document>`);
+    if(media.length){
+      media.forEach((m,n)=>zip.file(`word/media/p${n+1}.jpg`,m));
+      zip.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+media.map((m,n)=>`<Relationship Id="img${n+1}" Type="${R}/image" Target="media/p${n+1}.jpg"/>`).join('')+'</Relationships>');
+    }
+    await dl.save({filename:name+'.docx',data:await zip.generateAsync({type:'blob'})});
+    say('បានរក្សាទុកឯកសារ Word។');
+  }catch(e){say('មិនបានទាញយក៖ '+(e.message||e.code))}
+};
+</script>
+</body>
+</html>
